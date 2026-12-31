@@ -143,7 +143,7 @@ end
 function C4Driver.late_init()
   MSP.forget_lookups()
   C4Driver.watch_project(true)
-  if C4MiniApps.USES_DEDICATED_SWITCHER then
+  if C4MiniApps.USES_DEDICATED_SWITCHER and not MSP.direct_enabled() then
     C4MiniApps.hide_proxy_in_all_rooms(C4MiniApps.SWITCHER_PROXY)
   end
   C4MiniApps.register_rooms()
@@ -200,6 +200,11 @@ end
 
 OPC.Launch_App = function(value)
   C4Driver.on_launch_app_picked(value)
+end
+
+OPC.Watch_Menu_Options = function(value)
+  -- Preserve the installer's original picker visibility on default installs.
+  if C4Driver.properties_replayed or MSP.direct_enabled() then MSP.configure_watch(value) end
 end
 
 OPC.Apple_TV_Selector = function(value)
