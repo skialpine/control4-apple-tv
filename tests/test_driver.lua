@@ -6607,6 +6607,58 @@ local function with_auto_room_off(body)
   end)
 end
 
+function tests.direct_watch_returns_control_without_launching_an_app()
+  with_auto_room_off(function(env, driver)
+    local send, launch = driver.send_remote_button, driver.launch_app
+    local wake, launches = 0, 0
+    driver.send_remote_button = function(key) assert_eq(key, "WAKE") wake = wake + 1 end
+    driver.launch_app = function() launches = launches + 1 end
+    local ok, err = pcall(function()
+      local timers = {}
+      SetTimer = function(name, _, fn) timers[name] = fn end
+      env.select(11, 202)
+      assert_eq(timers.AppleTV_direct_11, nil)
+      Properties["Watch Menu Options"] = "Both"
+      env.select(11, 202)
+      env.variables[11] = 999
+      timers.AppleTV_direct_11()
+      assert_eq(#env.device, 0, "live source changed before feedback")
+      assert_eq(wake, 0)
+      env.select(11, 202)
+      timers.AppleTV_direct_11()
+      assert_eq(#env.device, 1)
+      assert_eq(env.device[1][1], 11)
+      assert_eq(env.device[1][2], "SELECT_VIDEO_DEVICE")
+      assert_eq(env.device[1][3].deviceid, 201)
+      assert_eq(wake, 1)
+      assert_eq(launches, 0)
+      env.select(11, 201)
+      timers.AppleTV_verify_handoff_11()
+      assert_eq(#env.device, 1)
+    end)
+    driver.send_remote_button, driver.launch_app = send, launch
+    if not ok then error(err, 0) end
+  end)
+end
+
+function tests.direct_watch_visibility_only_changes_the_driver_room()
+  with_msp_c4(function(env)
+    C4.RoomGetId = function() return 11 end
+    for _, mode in ipairs({"Both", "Direct Selection Only", "Apps Only"}) do
+      Driver.C4Driver.MSP.configure_watch(mode)
+      local player, switch = env.device[#env.device-1], env.device[#env.device]
+      assert_eq(player[1], 11)
+      assert_eq(switch[1], 11)
+      assert_eq(player[3].DEVICE_ID, 201)
+      assert_eq(switch[3].DEVICE_ID, 202)
+      assert_eq(player[3].PROXY_GROUP, "OrderedWatchList")
+      assert_eq(switch[3].PROXY_GROUP, "OrderedWatchList")
+      assert_eq(player[3].IS_HIDDEN, mode == "Direct Selection Only")
+      assert_eq(switch[3].IS_HIDDEN, mode == "Apps Only")
+    end
+  end)
+end
+
 function tests.auto_room_off_tracks_each_room_and_checks_live_source()
   with_auto_room_off(function(env, driver, display)
     display(2)

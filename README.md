@@ -28,7 +28,7 @@ recreates the Apple TV device when it updates from Control4's own driver or from
 stay, but for each Apple TV you need to:
 
 1. Before updating, note where its AV Outs go and disconnect them.
-2. After updating, connect the App Switcher's `HDMI Out` (and `Audio Out`, if you used it)
+2. After updating, connect the switcher proxy's `HDMI Out` (and `Audio Out`, if you used it)
    to the same inputs.
 3. Check the room's Watch list and any programming that used the Apple TV, and refresh
    Navigators.
@@ -54,9 +54,29 @@ set `After Mini App Launch = Select Native Apple TV Driver` and pick the native
 device in `Native Apple TV Driver` (run `Refresh Native Apple TV Drivers` first).
 Keep the native source in the room's Watch menu.
 
+## Watch menu (voice build)
+
+In Composer, set `Watch Menu Options` on the Apple TV driver and refresh
+Navigators. This setting controls the Watch menu in the driver's room.
+
+| Setting | Watch entries |
+|---|---|
+| Apps Only (default) | The app picker |
+| Direct Selection Only | A shortcut to wake and control Apple TV |
+| Both | The picker and the shortcut |
+
+The direct entry uses the existing switcher proxy. New installs call it
+`Apple TV Direct`. Upgrades may retain `Apple TV App Switcher`. In the room's
+Navigator tab, move it beside the app picker. A separate Apple TV Mini App
+opens Apple's TV app.
+
+Selecting the shortcut routes the room to the main Apple TV source and sends
+Wake. It leaves the current app alone, so you may see your last screen.
+No additional driver, pairing or Mini App binding is required.
+
 ## Mini Apps
 
-Bind Universal Minidrivers to the `MiniApp` inputs on the App Switcher proxy. Selecting
+Bind Universal Minidrivers to the `MiniApp` inputs on the switcher proxy (Apple TV Direct or Apple TV App Switcher). Selecting
 one launches the matching Apple TV app, matched against the app list by name, bundle
 id and common aliases (Netflix, YouTube, DirecTV, Hulu, Disney+, Max, Peacock, Prime
 Video and others).
@@ -130,7 +150,7 @@ Composer.
   By ID, Cancel Auto Room Off
 
 Now playing needs the AirPlay pairing. With the voice build, Navigators show the title and
-artwork, and selecting the Apple TV lists its apps to open. Navigators don't draw media info
+artwork, and the app picker lists installed apps. Navigators don't draw media info
 for the standard build's kind of device, so use the variables and events there.
 
 ## Development

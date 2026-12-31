@@ -294,7 +294,53 @@ function MSP.publish_once(apply)
   if not ok then error(err, 0) end
 end
 
+function MSP.direct_enabled()
+  local mode = Properties and Properties["Watch Menu Options"]
+  return (mode == "Both" or mode == "Direct Selection Only") and C4Driver.media_service()
+end
+
+function MSP.configure_watch(mode)
+  if not C4Driver.media_service() then return end
+  local player, switch = MSP.proxy_id(MSP.proxy), MSP.proxy_id(MSP.switch)
+  if not (player and switch) then return end
+  local room = tonumber(C4:RoomGetId())
+  if not room or room <= 0 then
+    Log.error("Cannot find the Apple TV room. Set Watch visibility in the room's Navigator tab.")
+    return
+  end
+  local function show(id, visible)
+    C4:SendToDevice(room, "SET_DEVICE_HIDDEN_STATE", {
+      PROXY_GROUP = "OrderedWatchList", DEVICE_ID = id, IS_HIDDEN = not visible,
+    })
+  end
+  show(player, mode ~= "Direct Selection Only")
+  show(switch, mode ~= "Apps Only")
+  Log.output("Watch Menu Options: " .. mode .. " in room " .. room)
+end
+
+-- Let Director finish routing the switch before returning remote control to
+-- the media service. A subsequent selection supersedes this one.
+local function direct_selected(room, source)
+  if not MSP.direct_enabled() then return end
+  local switch = MSP.proxy_id(MSP.switch)
+  if not switch or tonumber(source) ~= switch then return end
+  local timer = "AppleTV_direct_" .. room
+  local pending = C4MiniApps.active_handoff_timers
+  pending[timer] = true
+  SetTimer(timer, 500, function()
+    pending[timer] = nil
+    if not MSP.direct_enabled() or tonumber(C4MiniApps.room_sources[room]) ~= switch then return end
+    local ok, current = pcall(C4.GetDeviceVariable, C4, room, 1000)
+    local player = MSP.proxy_id(MSP.proxy)
+    if not ok or tonumber(current) ~= switch or not player then return end
+    C4:SendToDevice(room, "SELECT_VIDEO_DEVICE", { deviceid = player })
+    C4Driver.send_remote_button("WAKE")
+    C4MiniApps.verify_room_selection(room, player, "direct Watch selection")
+  end)
+end
+
 function MSP.room_source_changed(room_id, device_id)
+  direct_selected(room_id, device_id)
   C4Driver.auto_room_off.source_changed(room_id, device_id)
   if C4Driver.media_service() and MSP.is_own_device(device_id) then
     MSP.room_bar(MSP.now_playing(), room_id)
