@@ -1,5 +1,20 @@
 # Control4 Apple TV Driver
 
+This is a fork of [Bryan Rowe’s Control4 Apple TV Driver](https://github.com/bmrowe/control4-apple-tv).
+
+## What’s different in this fork
+
+- **[Play/Pause toggle](#remote) (both builds)** — Set `Play and Pause Buttons` to
+  `Toggle` so either button switches between playing and paused. The default is
+  `Separate`.
+- **[Apple TV Direct](#watch-menu-voice-build) (voice build only)** — An optional
+  third proxy lets you select **Watch → Apple TV Direct** to wake and control
+  Apple TV without opening the app picker or launching an app. Set
+  `Watch Menu Options` to `Both` to keep the picker alongside the shortcut,
+  or `Direct Selection Only` to show just the shortcut. The default is `Apps Only`.
+
+## Overview
+
 A self-contained Control4 driver for Apple TV (tvOS) that talks to the Apple TV
 directly over Apple's Companion and AirPlay protocols. No bridge, server or
 cloud service needed.
