@@ -7,8 +7,6 @@ This is a fork of [Bryan Rowe’s Control4 Apple TV Driver](https://github.com/b
 - **[Play/Pause toggle](#remote) (both builds)** — Set `Play and Pause Buttons` to
   `Toggle` so either button switches between playing and paused. The default is
   `Separate`.
-- **[Activate Apple TV When Browsing Apps](#watch-menu-voice-build) (voice build only)** — Select
-  Apple TV as the room source when the app picker opens. Defaults to `False`.
 
 ## Overview
 
@@ -65,21 +63,6 @@ With the standard build, Halo voice can still go through the native driver:
 set `After Mini App Launch = Select Native Apple TV Driver` and pick the native
 device in `Native Apple TV Driver` (run `Refresh Native Apple TV Drivers` first).
 Keep the native source in the room's Watch menu.
-
-## Watch menu (voice build)
-
-In Composer, set `Activate Apple TV When Browsing Apps` to `True` to select
-**Watch → Apple TV** and start controlling Apple TV with the app list still open.
-No app launches until you choose one. Set `Send Menu Tap on ON` to `True` if
-Apple TV also needs waking. That tap can go back a screen when it is already awake.
-
-The default is `False`, so browsing alone leaves the current source unchanged.
-When enabled, any Navigator request for the app list can turn on the room or
-switch its source, including a background refresh. Repeated requests within
-one second select the source only once per room.
-
-Upgrading from the shortcut build? Use the original Apple TV entry. If an old
-shortcut remains in Watch, hide it in Composer and refresh Navigators.
 
 ## Mini Apps
 
