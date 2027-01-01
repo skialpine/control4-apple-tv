@@ -6510,7 +6510,7 @@ local function with_msp_c4(body)
     sources = MiniApps.room_sources, msp_key = MSP.key, state = Driver.state, launch = C4Driver.launch_app,
     remote = C4Driver.remote_button_action, connect = C4Driver.connect_companion,
     monitor = C4Driver.ensure_airplay_monitor_for_room, miniapp = MiniApps.handle_proxy_command,
-    save = Driver.Storage.save,
+    save = Driver.Storage.save, clock = C4Driver.now_ms,
   }
   local env = { proxy = {}, device = {}, events = {}, urls = {}, variables = { [12] = 999 } }
   C4 = {
@@ -6572,6 +6572,7 @@ local function with_msp_c4(body)
   MSP.icon_queue, MSP.icon_queued, MSP.icon_missing, MSP.icon_busy = {}, {}, {}, nil
   C4Driver.launch_app, C4Driver.remote_button_action = saved.launch, saved.remote
   C4Driver.connect_companion, C4Driver.ensure_airplay_monitor_for_room = saved.connect, saved.monitor
+  C4Driver.now_ms = saved.clock
   MiniApps.handle_proxy_command, Driver.Storage.save = saved.miniapp, saved.save
   if not ok then error(err, 0) end
 end
@@ -6679,6 +6680,51 @@ function tests.msp_get_queue_answers_the_asking_navigator()
     assert_eq(sent("UPDATE_MEDIA_INFO")[1].params.ROOMID, "12", "a room that switches over gets the bar")
     Driver.C4Driver.MSP.room_source_changed(14, "999")
     assert_eq(#sent("UPDATE_MEDIA_INFO"), 1, "a room on another device does not")
+  end)
+end
+
+function tests.msp_browse_selects_only_the_requesting_room_when_enabled()
+  with_msp_c4(function(env, sent)
+    local driver = Driver.C4Driver
+    local now = 10000
+    driver.now_ms = function() return now end
+    local launches = 0
+    driver.launch_app = function() launches = launches + 1 end
+    local seq = 0
+    local function browse(room)
+      seq = seq + 1
+      ReceivedFromProxy(5001, "Browse", {NAVID = "halo", SEQ = tostring(seq), ROOMID = room})
+      assert_eq(#sent("DATA_RECEIVED"), seq, "each request gets the app list")
+    end
+    env.variables[11] = 0
+    browse("11")
+    Properties["Activate Apple TV When Browsing Apps"] = "False"
+    browse("12")
+    assert_eq(#env.device, 0, "default and explicit False keep the picker passive")
+    Properties["Activate Apple TV When Browsing Apps"] = "True"
+    ReceivedFromProxy(5001, "Browse", {ROOMID = "11"})
+    browse(nil)
+    browse("0")
+    browse("bad")
+    browse("-1")
+    env.variables[13] = 202
+    browse("13")
+    assert_eq(#env.device, 0, "skip invalid rooms and the active switcher")
+    browse("11")
+    browse(11)
+    assert_eq(#env.device, 1, "duplicate requests before source feedback")
+    assert_eq(env.device[1][1], 11)
+    assert_eq(env.device[1][2], "SELECT_VIDEO_DEVICE")
+    assert_eq(env.device[1][3].deviceid, 201)
+    browse("12")
+    assert_eq(env.device[2][1], 12, "another room can select independently")
+    now = now + 2000
+    env.variables[11] = 201
+    browse("11")
+    assert_eq(#env.device, 2, "already selected")
+    browse("12")
+    assert_eq(#env.device, 3, "retry if the source never changed")
+    assert_eq(launches, 0)
   end)
 end
 
