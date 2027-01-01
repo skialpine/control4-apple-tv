@@ -122,6 +122,44 @@ Skip, rewind and fast forward use the app's own controls when it has them, and p
 when it doesn't. `Skip Time` sets the seconds to skip (15 by default; 0 always presses left
 and right). Hold rewind or fast forward to keep going; a quick press skips.
 
+## Auto Room Off
+
+Set `Auto Room Off` to `Screensaver`, `Asleep`, or `Screensaver or Asleep` in Composer.
+It defaults to `Disabled`. The screensaver delay is 1–180 minutes (default 15).
+The sleep delay is 0–60 minutes (default 1). Set it to 0 for immediate Room Off. In combined
+mode, sleep replaces the screensaver countdown with the sleep delay.
+
+Each room has its own countdown. **Playback protection requires AirPlay pairing.**
+Without it, the driver cannot detect playback and the room can turn off while
+music is playing. With AirPlay paired, playback in any app, including background
+music, prevents a screensaver countdown and cancels one already in progress.
+Pausing or stopping the last playing app starts the full delay if the
+screensaver is still active.
+
+Changing sources or leaving the selected display state cancels the countdown.
+A disconnect pauses it until the Apple TV confirms the same state on reconnect.
+The driver checks the room source again at expiry. Only this driver's own
+proxies and the configured native Apple TV handoff target qualify. A shared
+Mini App alone cannot identify which device is playing.
+Selecting an already sleeping Apple TV does not trigger immediate Room Off.
+Immediate shutdown requires a transition into sleep. An initial asleep report
+after startup or reconnect can start a timed delay, but never an immediate shutdown.
+
+The default action sends Control4 `ROOM_OFF` to the room. The driver never sends
+Sleep as part of this automation. The Apple TV may still go to sleep when the
+room turns off. Check your setup if it needs to stay awake.
+
+For display-only control, choose `Event Only`
+under `Auto Room Off Action`. In Composer, program `Auto Room Off Triggered` to
+turn off the appropriate display. Check `AUTO_ROOM_OFF_ROOM_ID` for the room
+associated with the most recent countdown event in a shared installation.
+When two rooms expire together, the driver spaces their triggers at least
+half a second apart. Check the room ID at the start of your programming.
+
+`AUTO_ROOM_OFF_PENDING` is true while any countdown is active. `Cancel Auto Room Off`
+cancels all current countdowns until the source or state changes. Changing the
+settings re-evaluates the timers.
+
 ## Pairing again from the remote
 
 If the Apple TV forgets the pairing (after a reset, or if Control4 is removed from its
@@ -136,17 +174,33 @@ Composer.
 
 - **Events:** Playback Started / Paused / Stopped, Now Playing Changed, Powered On /
   Off, Screensaver Started, Home Screen Shown, App Changed, Apple TV Connected /
-  Disconnected, Hold Timed Out
+  Disconnected, Hold Timed Out, Auto Room Off Countdown Started / Cancelled,
+  Auto Room Off Triggered
 - **Conditionals:** playing, paused, asleep, screensaver, connected, current app
 - **Variables:** `POWERED_ON`, `DISPLAY_STATE`, `PLAY_STATE`, `CURRENT_APP`,
-  `CURRENT_APP_ID`, `TITLE`, `ARTIST`, `ALBUM`, `SERIES`, `CONNECTED`
+  `CURRENT_APP_ID`, `TITLE`, `ARTIST`, `ALBUM`, `SERIES`, `CONNECTED`,
+  `AUTO_ROOM_OFF_PENDING`, `AUTO_ROOM_OFF_ROOM_ID`
 - **Commands:** Home, Menu, Guide, Select, Play/Pause, Next/Previous Track, Channel and Page Up/Down,
   Volume Up/Down, Control Center, App Switcher, Sleep, Wake, Launch App, Launch App
-  By ID
+  By ID, Cancel Auto Room Off
 
 Now playing needs the AirPlay pairing. With the voice build, Navigators show the title and
 artwork, and the app picker lists installed apps. Navigators don't draw media info
 for the standard build's kind of device, so use the variables and events there.
+
+While playing, the remote shows the program title and artwork, or the app
+name and icon when the service omits the title. A confirmed pause keeps the
+program visible. A Control4 app launch can also show the app before playback
+starts. Back or Home clears that launch indication.
+
+When playback ends and the app is uncertain, the remote shows Apple TV.
+A paused media client can belong to an app you used earlier. On connection,
+the driver can show a paused title for the selected player unless Apple TV
+reports volume-only controls. Later client switches alone cannot restore old
+titles. A Companion disconnect leaves AirPlay playback intact. If playback controls disappear
+or the player pauses within 2.5 seconds of a Control4 Back press, the
+driver clears the program. Back presses sent directly to Apple TV bypass
+the driver, so the result depends on the playback updates the app sends.
 
 ## Development
 
